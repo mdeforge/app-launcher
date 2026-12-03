@@ -48,7 +48,7 @@ fn main() -> iced::Result {
     let colors = theme::Colors::from_glazewm(&glazewm);
 
     // The IPC server and tray icon both send commands to the app
-    let (cmd_tx, cmd_rx) = std::sync::mpsc::channel();
+    let (cmd_tx, cmd_rx) = ipc::command_channel();
     ipc::start_ipc_server(cmd_tx.clone());
     platform::tray::start_tray(cmd_tx, glazewm.focused.unwrap_or(Color::WHITE));
 
@@ -85,11 +85,11 @@ fn main() -> iced::Result {
 }
 
 /// Global IPC receiver (set once at startup)
-static IPC_RECEIVER: std::sync::OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Receiver<ipc::IpcCommand>>>> =
+static IPC_RECEIVER: std::sync::OnceLock<std::sync::Mutex<Option<ipc::CommandReceiver>>> =
     std::sync::OnceLock::new();
 
 /// Get the IPC receiver (called from subscription)
-pub fn take_ipc_receiver() -> Option<std::sync::mpsc::Receiver<ipc::IpcCommand>> {
+pub fn take_ipc_receiver() -> Option<ipc::CommandReceiver> {
     IPC_RECEIVER
         .get()
         .and_then(|m| m.lock().ok())

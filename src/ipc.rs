@@ -1,7 +1,7 @@
 //! Named Pipe IPC for daemon-style operation
 //! Allows GlazeWM to send toggle/show/hide commands
 
-use std::sync::mpsc;
+use iced::futures::channel::mpsc;
 use std::thread;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::CloseHandle;
@@ -39,13 +39,23 @@ impl IpcCommand {
     }
 }
 
+/// Sends commands to the app. Sending never blocks, so plain threads can use it.
+pub type CommandSender = mpsc::UnboundedSender<IpcCommand>;
+/// Async receiver the app's subscription awaits
+pub type CommandReceiver = mpsc::UnboundedReceiver<IpcCommand>;
+
+/// Channel shared by the IPC server and tray threads
+pub fn command_channel() -> (CommandSender, CommandReceiver) {
+    mpsc::unbounded()
+}
+
 /// Start the IPC server in a background thread
 /// Incoming commands are sent to `tx`
-pub fn start_ipc_server(tx: mpsc::Sender<IpcCommand>) {
+pub fn start_ipc_server(tx: CommandSender) {
     thread::spawn(move || {
         loop {
             if let Some(cmd) = wait_for_command() {
-                if tx.send(cmd.clone()).is_err() {
+                if tx.unbounded_send(cmd.clone()).is_err() {
                     // Main thread dropped, exit
                     break;
                 }

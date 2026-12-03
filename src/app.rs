@@ -484,48 +484,14 @@ fn launch_path(path: &str) {
         .spawn();
 }
 
-/// Stream IPC commands from the background thread
+/// Stream commands from the IPC server and tray threads.
+/// The receiver is async, so this sleeps until a command arrives (no polling).
+/// iced starts this stream once and keeps it for the app's lifetime, which is
+/// when the one-shot receiver is taken.
 fn ipc_subscription() -> impl iced::futures::Stream<Item = Message> {
-    iced::futures::stream::unfold(
-        IpcState::NotStarted,
-        |state| async move {
-            match state {
-                IpcState::NotStarted => {
-                    // Try to get the receiver
-                    if let Some(rx) = crate::take_ipc_receiver() {
-                        Some((Message::FocusSearch, IpcState::Running(rx)))
-                    } else {
-                        // Wait and try again
-                        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                        Some((Message::FocusSearch, IpcState::NotStarted))
-                    }
-                }
-                IpcState::Running(rx) => {
-                    // Poll for commands
-                    loop {
-                        match rx.recv_timeout(std::time::Duration::from_millis(100)) {
-                            Ok(cmd) => {
-                                return Some((Message::IpcCommand(cmd), IpcState::Running(rx)));
-                            }
-                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                                // Yield to let other async tasks run
-                                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-                                continue;
-                            }
-                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                                // Channel closed - this shouldn't happen normally
-                                return None;
-                            }
-                        }
-                    }
-                }
-            }
-        },
-    )
-}
+    use iced::futures::StreamExt;
 
-/// State machine for IPC subscription
-enum IpcState {
-    NotStarted,
-    Running(std::sync::mpsc::Receiver<crate::ipc::IpcCommand>),
+    iced::futures::stream::iter(crate::take_ipc_receiver())
+        .flatten()
+        .map(Message::IpcCommand)
 }

@@ -1,8 +1,7 @@
 //! System tray icon: left-click opens the launcher, right-click shows a menu
 
-use crate::ipc::IpcCommand;
+use crate::ipc::{CommandSender, IpcCommand};
 use iced::Color;
-use std::sync::mpsc::Sender;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use windows::Win32::Foundation::HWND;
@@ -13,13 +12,13 @@ const ICON_SIZE: u32 = 32;
 
 /// Start the tray icon on its own thread.
 /// Tray clicks and menu picks are sent to the launcher as IPC commands.
-pub fn start_tray(tx: Sender<IpcCommand>, accent: Color) {
+pub fn start_tray(tx: CommandSender, accent: Color) {
     std::thread::spawn(move || run_tray(tx, accent));
 }
 
 /// Create the tray icon and run the Win32 message loop it needs.
 /// tray-icon requires the icon to be created on the thread that pumps its messages.
-fn run_tray(tx: Sender<IpcCommand>, accent: Color) {
+fn run_tray(tx: CommandSender, accent: Color) {
     let open = MenuItem::new("Open", true, None);
     let quit = MenuItem::new("Quit", true, None);
     let Ok(menu) = Menu::with_items(&[&open, &PredefinedMenuItem::separator(), &quit]) else {
@@ -57,16 +56,16 @@ fn run_tray(tx: Sender<IpcCommand>, accent: Color) {
             {
                 // Show rather than toggle: the click itself takes focus from the
                 // launcher, which hides it before this event arrives
-                let _ = tx.send(IpcCommand::Show);
+                let _ = tx.unbounded_send(IpcCommand::Show);
             }
         }
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id() == open.id() {
-                let _ = tx.send(IpcCommand::Show);
+                let _ = tx.unbounded_send(IpcCommand::Show);
             } else if event.id() == quit.id() {
                 // Remove the icon before the app exits so no stale icon is left behind
                 drop(tray);
-                let _ = tx.send(IpcCommand::Quit);
+                let _ = tx.unbounded_send(IpcCommand::Quit);
                 return;
             }
         }
