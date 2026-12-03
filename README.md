@@ -144,7 +144,7 @@ Both builds use the Windows GUI subsystem, so neither opens a console. `cargo bu
 ## Tech Stack
 
 - **Language**: Rust
-- **GUI Framework**: [Iced](https://iced.rs/) 0.13
+- **GUI Framework**: [Iced](https://iced.rs/) 0.14 (tiny-skia software renderer)
 - **Windows API**: [windows](https://docs.rs/windows/) crate
 - **System Tray**: [tray-icon](https://docs.rs/tray-icon/)
 - **GlazeWM Config**: [yaml-rust2](https://docs.rs/yaml-rust2/)
