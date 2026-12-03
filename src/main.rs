@@ -72,11 +72,16 @@ fn main() -> iced::Result {
         ..Default::default()
     };
 
-    iced::application("App Launcher", Launcher::update, Launcher::view)
-        .window(window_settings)
-        .subscription(Launcher::subscription)
-        .theme(Launcher::theme)
-        .run_with(move || Launcher::new(colors, !start_hidden))
+    iced::application(
+        move || Launcher::new(colors, !start_hidden),
+        Launcher::update,
+        Launcher::view,
+    )
+    .title("App Launcher")
+    .window(window_settings)
+    .subscription(Launcher::subscription)
+    .theme(Launcher::theme)
+    .run()
 }
 
 /// Global IPC receiver (set once at startup)

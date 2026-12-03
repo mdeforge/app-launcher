@@ -6,7 +6,7 @@ description = "A modern application launcher for Windows with GlazeWM integratio
 
 [dependencies]
 # GUI Framework
-iced = { version = "0.13", features = ["image", "svg", "tokio", "advanced"] }
+iced = { version = "0.14", features = ["image", "svg", "tokio", "advanced"] }
 
 # Windows transparency/blur effects
 window-vibrancy = "0.5"

@@ -6,7 +6,7 @@ use crate::search::prefix_search;
 use crate::ui::theme::{self, WINDOW_HEIGHT, WINDOW_WIDTH};
 
 use iced::widget::{
-    button, column, container, row, scrollable, text, text_input, Column, Image,
+    button, column, container, operation, row, scrollable, text, text_input, Column, Id, Image,
 };
 use iced::{
     border::Radius,
@@ -83,7 +83,7 @@ impl Launcher {
         );
 
         // Chain with focus task
-        let focus_task = text_input::focus(text_input::Id::new("search"));
+        let focus_task = operation::focus(Id::new("search"));
 
         (launcher, Task::batch([task, focus_task]))
     }
@@ -131,9 +131,9 @@ impl Launcher {
                     self.filtered_apps = prefix_search(&self.all_apps, &query);
                 }
                 // Scroll to top when searching
-                scrollable::scroll_to(
-                    scrollable::Id::new("app_list"),
-                    scrollable::AbsoluteOffset { x: 0.0, y: 0.0 },
+                operation::scroll_to(
+                    Id::new("app_list"),
+                    operation::AbsoluteOffset { x: 0.0, y: 0.0 },
                 )
             }
 
@@ -143,7 +143,7 @@ impl Launcher {
                 self.filtered_apps = self.all_apps.clone();
                 self.selected_index = 0;
                 self.is_visible = false;
-                window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Hidden))
+                window::latest().and_then(|id| window::set_mode(id, window::Mode::Hidden))
             }
 
             Message::LaunchApp(index) => {
@@ -156,7 +156,7 @@ impl Launcher {
                 self.search_query.clear();
                 self.filtered_apps = self.all_apps.clone();
                 self.is_visible = false;
-                window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Hidden))
+                window::latest().and_then(|id| window::set_mode(id, window::Mode::Hidden))
             }
 
             Message::AppsLoaded(apps) => {
@@ -185,7 +185,7 @@ impl Launcher {
                     self.filtered_apps = self.all_apps.clone();
                     self.selected_index = 0;
                     self.is_visible = false;
-                    return window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Hidden));
+                    return window::latest().and_then(|id| window::set_mode(id, window::Mode::Hidden));
                 }
                 if key == keyboard::Key::Named(keyboard::key::Named::ArrowDown) {
                     if !self.filtered_apps.is_empty() {
@@ -213,13 +213,13 @@ impl Launcher {
                         self.filtered_apps = self.all_apps.clone();
                         self.selected_index = 0;
                         self.is_visible = false;
-                        return window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Hidden));
+                        return window::latest().and_then(|id| window::set_mode(id, window::Mode::Hidden));
                     }
                 }
                 Task::none()
             }
 
-            Message::FocusSearch => text_input::focus(text_input::Id::new("search")),
+            Message::FocusSearch => operation::focus(Id::new("search")),
 
             Message::IpcCommand(cmd) => {
                 match cmd {
@@ -247,23 +247,23 @@ impl Launcher {
 
         // Unhide and focus window
         Task::batch([
-            window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Windowed)),
-            window::get_latest().and_then(window::gain_focus),
-            text_input::focus(text_input::Id::new("search")),
+            window::latest().and_then(|id| window::set_mode(id, window::Mode::Windowed)),
+            window::latest().and_then(window::gain_focus),
+            operation::focus(Id::new("search")),
         ])
     }
 
     /// Hide the launcher window
     fn hide_window(&mut self) -> Task<Message> {
         self.is_visible = false;
-        window::get_latest().and_then(|id| window::change_mode(id, window::Mode::Hidden))
+        window::latest().and_then(|id| window::set_mode(id, window::Mode::Hidden))
     }
 
     /// Build the view: search bar above the app list
     pub fn view(&self) -> Element<'_, Message> {
         // Search bar
         let search = text_input("Search...", &self.search_query)
-            .id(text_input::Id::new("search"))
+            .id(Id::new("search"))
             .on_input(Message::SearchChanged)
             .padding([12, 18])
             .size(theme::SEARCH_FONT_SIZE)
@@ -320,17 +320,17 @@ impl Launcher {
         let list = Column::with_children(items).spacing(theme::APP_ITEM_SPACING);
 
         scrollable(list)
-            .id(scrollable::Id::new("app_list"))
+            .id(Id::new("app_list"))
             .height(Fill)
             .style(|theme, status| {
                 let mut style = scrollable::default(theme, status);
                 // Hide the scrollbar by making rails invisible
                 style.vertical_rail.background = None;
                 style.vertical_rail.border = Border::default();
-                style.vertical_rail.scroller.color = Color::TRANSPARENT;
+                style.vertical_rail.scroller.background = Background::Color(Color::TRANSPARENT);
                 style.horizontal_rail.background = None;
                 style.horizontal_rail.border = Border::default();
-                style.horizontal_rail.scroller.color = Color::TRANSPARENT;
+                style.horizontal_rail.scroller.background = Background::Color(Color::TRANSPARENT);
                 style
             })
             .into()
@@ -344,9 +344,9 @@ impl Launcher {
         let offset = self.selected_index as f32 * total_height;
 
         // Scroll to that offset
-        scrollable::scroll_to(
-            scrollable::Id::new("app_list"),
-            scrollable::AbsoluteOffset { x: 0.0, y: offset },
+        operation::scroll_to(
+            Id::new("app_list"),
+            operation::AbsoluteOffset { x: 0.0, y: offset },
         )
     }
 
@@ -464,6 +464,7 @@ impl Launcher {
                 text: Color::WHITE,
                 primary: Color::from_rgb(0.3, 0.5, 0.8),
                 success: Color::from_rgb(0.3, 0.8, 0.3),
+                warning: Color::from_rgb(0.9, 0.7, 0.2),
                 danger: Color::from_rgb(0.8, 0.3, 0.3),
             },
         )

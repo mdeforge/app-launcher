@@ -16,15 +16,15 @@ pub const SEARCH_RADIUS: f32 = 12.0;
 pub const SEARCH_FONT_SIZE: f32 = 15.0;
 
 // App list
-pub const APP_LIST_TOP_MARGIN: u16 = 18;
-pub const APP_ITEM_SPACING: u16 = 6;
+pub const APP_LIST_TOP_MARGIN: f32 = 18.0;
+pub const APP_ITEM_SPACING: f32 = 6.0;
 pub const APP_ITEM_RADIUS: f32 = 10.0;
 pub const APP_ITEM_PADDING_V: f32 = 10.0;
 pub const APP_ITEM_PADDING_H: f32 = 14.0;
 
 // App list item
 pub const APP_ICON_SIZE: f32 = 32.0;
-pub const APP_ICON_TEXT_GAP: u16 = 16;
+pub const APP_ICON_TEXT_GAP: f32 = 16.0;
 pub const APP_NAME_FONT_SIZE: f32 = 14.0;
 
 // Selection colors
