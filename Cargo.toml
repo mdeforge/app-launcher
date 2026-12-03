@@ -6,7 +6,12 @@ description = "A modern application launcher for Windows with GlazeWM integratio
 
 [dependencies]
 # GUI Framework
-iced = { version = "0.14", features = ["image", "svg", "tokio", "advanced"] }
+# Software renderer (tiny-skia) only: no GPU driver is loaded, which cuts
+# resident memory from ~130 MB (wgpu) to ~26 MB. The window is small, so
+# drawing on the CPU is cheap.
+iced = { version = "0.14", default-features = false, features = [
+    "tiny-skia", "crisp", "web-colors", "image", "svg", "tokio", "advanced",
+] }
 
 # Windows transparency/blur effects
 window-vibrancy = "0.5"
